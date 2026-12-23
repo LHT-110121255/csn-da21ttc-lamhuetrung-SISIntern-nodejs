@@ -1,0 +1,301 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  LECTURER
+  COMPANY
+  STUDENT
+}
+
+enum PeriodStatus {
+  UPCOMING
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+enum WorkMode {
+  ONSITE
+  HYBRID
+  REMOTE
+}
+
+enum ApplicationStatus {
+  PENDING
+  COMPANY_APPROVED
+  COMPANY_REJECTED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum WeeklyReportStatus {
+  SUBMITTED
+  REVIEWED
+  REVISION_REQUIRED
+}
+
+enum AnnouncementTargetRole {
+  ALL
+  STUDENT
+  LECTURER
+  COMPANY
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  avatarUrl    String?
+  role         Role     @default(STUDENT)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  studentProfile  StudentProfile?
+  lecturerProfile LecturerProfile?
+  company         Company?
+  announcements   Announcement[]   @relation("AuthorAnnouncements")
+
+  @@index([role])
+}
+
+model StudentProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  studentCode String   @unique
+  className   String
+  major       String
+  gpa         Float    @default(0)
+  skills      String[] @default([])
+  cvUrl       String?
+  bio         String?
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([className])
+  @@index([major])
+}
+
+model LecturerProfile {
+  id           String @id @default(cuid())
+  userId       String @unique
+  lecturerCode String @unique
+  department   String
+  title        String
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[] @relation("LecturerApplications")
+}
+
+model Company {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  companyCode String   @unique
+  name        String
+  taxCode     String?
+  address     String
+  province    String
+  district    String?
+  latitude    Float
+  longitude   Float
+  website     String?
+  description String?
+  logoUrl     String?
+  isVerified  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mentors   CompanyMentor[]
+  positions InternshipPosition[]
+
+  @@index([province])
+  @@index([isVerified])
+  @@index([latitude, longitude])
+}
+
+model CompanyMentor {
+  id        String  @id @default(cuid())
+  companyId String
+  fullName  String
+  title     String?
+  email     String?
+  phone     String?
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([companyId])
+}
+
+model InternshipPeriod {
+  id                   String       @id @default(cuid())
+  code                 String       @unique
+  name                 String
+  startDate            DateTime
+  endDate              DateTime
+  registrationDeadline DateTime
+  status               PeriodStatus @default(UPCOMING)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  positions    InternshipPosition[]
+  applications Application[]
+
+  @@index([status])
+}
+
+model InternshipPosition {
+  id             String   @id @default(cuid())
+  companyId      String
+  periodId       String
+  title          String
+  description    String
+  requiredSkills String[] @default([])
+  quota          Int      @default(1)
+  filledCount    Int      @default(0)
+  allowance      Int?
+  workMode       WorkMode @default(ONSITE)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company      Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  period       InternshipPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([companyId])
+  @@index([periodId])
+  @@index([isActive])
+}
+
+model Application {
+  id          String            @id @default(cuid())
+  studentId   String
+  positionId  String
+  periodId    String
+  lecturerId  String?
+  mentorId    String?
+  cvUrl       String?
+  coverLetter String?
+  status      ApplicationStatus @default(PENDING)
+  companyNote String?
+  facultyNote String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  student       StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  position      InternshipPosition @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  period        InternshipPeriod   @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  lecturer      LecturerProfile?   @relation("LecturerApplications", fields: [lecturerId], references: [id], onDelete: SetNull)
+  mentor        CompanyMentor?     @relation(fields: [mentorId], references: [id], onDelete: SetNull)
+  weeklyReports WeeklyReport[]
+  finalReport   FinalReport?
+  evaluation    Evaluation?
+
+  @@unique([studentId, positionId])
+  @@index([studentId])
+  @@index([positionId])
+  @@index([periodId])
+  @@index([lecturerId])
+  @@index([status])
+}
+
+model WeeklyReport {
+  id               String             @id @default(cuid())
+  applicationId    String
+  weekNumber       Int
+  title            String
+  content          String
+  attachmentUrl    String?
+  externalLink     String?
+  status           WeeklyReportStatus @default(SUBMITTED)
+  lecturerFeedback String?
+  mentorFeedback   String?
+  submittedAt      DateTime           @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, weekNumber])
+  @@index([applicationId])
+  @@index([status])
+}
+
+model FinalReport {
+  id            String   @id @default(cuid())
+  applicationId String   @unique
+  title         String
+  summary       String
+  fileUrl       String?
+  externalLink  String?
+  submittedAt   DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+}
+
+model Evaluation {
+  id              String   @id @default(cuid())
+  applicationId   String   @unique
+  companyScore    Float?
+  companyComment  String?
+  lecturerScore   Float?
+  lecturerComment String?
+  finalScore      Float?
+  grade           String?
+  evaluatedAt     DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+}
+
+model Announcement {
+  id         String                 @id @default(cuid())
+  authorId   String
+  title      String
+  content    String
+  targetRole AnnouncementTargetRole @default(ALL)
+  isPinned   Boolean                @default(false)
+  createdAt  DateTime               @default(now())
+
+  author User @relation("AuthorAnnouncements", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([targetRole])
+  @@index([isPinned])
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  module      String
+  action      String
+  code        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  rolePermissions RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String     @id @default(cuid())
+  role         Role
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([role, permissionId])
+  @@index([role])
+  @@map("role_permissions")
+}
