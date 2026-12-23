@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Download } from 'lucide-react';
 import { toast } from 'sonner';
@@ -8,12 +8,19 @@ import type { ApiResponse, Application } from '@/types';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ApplicationStatusBadge } from '@/components/ui/StatusBadge';
-import { Input, Label } from '@/components/ui/FormControls';
+import { Input, Label, Select } from '@/components/ui/FormControls';
 import { Modal } from '@/components/ui/Modal';
+import { ListToolbar } from '@/components/ui/ListToolbar';
+import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, LoadingState, PageHeader } from '@/components/ui/States';
 
 export function AdminApplicationsPage() {
   const qc = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
   const [selected, setSelected] = useState<Application | null>(null);
   const [lecturerId, setLecturerId] = useState('');
   const [facultyNote, setFacultyNote] = useState('');
@@ -25,6 +32,31 @@ export function AdminApplicationsPage() {
       return res.data.data;
     },
   });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (apps ?? []).filter((a) => {
+      if (statusFilter && a.status !== statusFilter) return false;
+      if (q) {
+        const hay = [
+          a.student?.fullName,
+          a.student?.studentProfile?.studentCode,
+          a.position?.company?.name,
+          a.position?.title,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [apps, search, statusFilter]);
+
+  const paginated = useMemo(
+    () => filtered.slice((page - 1) * limit, page * limit),
+    [filtered, page, limit]
+  );
 
   const confirmMutation = useMutation({
     mutationFn: async () => {
@@ -76,10 +108,43 @@ export function AdminApplicationsPage() {
         }
       />
 
+      <ListToolbar
+        search={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
+        searchPlaceholder="Tìm theo tên sinh viên, MSSV, doanh nghiệp, vị trí..."
+        hasActiveFilters={Boolean(search || statusFilter)}
+        onReset={() => {
+          setSearch('');
+          setStatusFilter('');
+          setPage(1);
+        }}
+      >
+        <Select
+          className="sm:w-48"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Tất cả trạng thái</option>
+          <option value="PENDING">Chờ DN duyệt</option>
+          <option value="COMPANY_APPROVED">DN đã duyệt</option>
+          <option value="COMPANY_REJECTED">DN từ chối</option>
+          <option value="CONFIRMED">Khoa đã xác nhận</option>
+          <option value="IN_PROGRESS">Đang thực tập</option>
+          <option value="COMPLETED">Hoàn thành</option>
+          <option value="CANCELLED">Đã hủy</option>
+        </Select>
+      </ListToolbar>
+
       {isLoading ? (
         <LoadingState />
-      ) : !apps?.length ? (
-        <EmptyState title="Chưa có hồ sơ nào" />
+      ) : !filtered.length ? (
+        <EmptyState title="Không tìm thấy hồ sơ nào" />
       ) : (
         <Card>
           <CardContent className="p-0 overflow-x-auto">
@@ -95,7 +160,7 @@ export function AdminApplicationsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {apps.map((app) => (
+                {paginated.map((app) => (
                   <tr key={app.id} className="hover:bg-slate-50/80">
                     <td className="px-4 py-3">
                       <p className="font-medium text-slate-900">{app.student?.fullName}</p>
@@ -128,6 +193,13 @@ export function AdminApplicationsPage() {
               </tbody>
             </table>
           </CardContent>
+          <Pagination
+            page={page}
+            limit={limit}
+            total={filtered.length}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+          />
         </Card>
       )}
 

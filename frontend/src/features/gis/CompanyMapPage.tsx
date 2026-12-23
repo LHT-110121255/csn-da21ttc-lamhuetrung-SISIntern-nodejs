@@ -77,15 +77,18 @@ export const CompanyMapPage: React.FC = () => {
   const [radiusKm, setRadiusKm] = useState<RadiusOption>(0);
   const [centerPoint, setCenterPoint] = useState<LatLng>(TVU_COORDS);
   const [pickCenterMode, setPickCenterMode] = useState<boolean>(false);
-  const [basemap, setBasemap] = useState<BasemapType>('carto-voyager');
+  const [basemap, setBasemap] = useState<BasemapType>('maptiler-streets');
   const [showHeatmap, setShowHeatmap] = useState<boolean>(false);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
-  const [showSidebar, setShowSidebar] = useState<boolean>(true);
+  const [showSidebar, setShowSidebar] = useState<boolean>(
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [applyingPositionId, setApplyingPositionId] = useState<string | null>(null);
 
   // Refs for OpenLayers instances (strictly non-reactive)
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<OlMap | null>(null);
+  const maptilerLayerRef = useRef<TileLayer<XYZ> | null>(null);
   const osmLayerRef = useRef<TileLayer<OSM> | null>(null);
   const cartoLightLayerRef = useRef<TileLayer<XYZ> | null>(null);
   const cartoVoyagerLayerRef = useRef<TileLayer<XYZ> | null>(null);
@@ -200,6 +203,18 @@ export const CompanyMapPage: React.FC = () => {
     const container = mapContainerRef.current;
     if (!container || mapRef.current) return;
 
+    const mapTilerKey =
+      (import.meta.env.VITE_MAPTILER_KEY as string | undefined) ||
+      'odL8F5mMYH7APbT24t4Q';
+    const maptilerLayer = new TileLayer({
+      source: new XYZ({
+        url: `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=${mapTilerKey}`,
+        attributions: '&copy; MapTiler &copy; OpenStreetMap contributors',
+        tileSize: 512,
+      }),
+      visible: basemap === 'maptiler-streets',
+    });
+
     const osmLayer = new TileLayer({
       source: new OSM(),
       visible: basemap === 'osm',
@@ -271,6 +286,7 @@ export const CompanyMapPage: React.FC = () => {
     const map = new OlMap({
       target: container,
       layers: [
+        maptilerLayer,
         osmLayer,
         cartoLightLayer,
         cartoVoyagerLayer,
@@ -355,6 +371,7 @@ export const CompanyMapPage: React.FC = () => {
     const pointerKey = map.on('pointermove', handlePointerMove);
     const clickKey = map.on('singleclick', handleSingleClick);
 
+    maptilerLayerRef.current = maptilerLayer;
     osmLayerRef.current = osmLayer;
     cartoLightLayerRef.current = cartoLightLayer;
     cartoVoyagerLayerRef.current = cartoVoyagerLayer;
@@ -371,6 +388,7 @@ export const CompanyMapPage: React.FC = () => {
       unByKey([pointerKey, clickKey]);
       map.setTarget(undefined);
       mapRef.current = null;
+      maptilerLayerRef.current = null;
       osmLayerRef.current = null;
       cartoLightLayerRef.current = null;
       cartoVoyagerLayerRef.current = null;
@@ -387,6 +405,7 @@ export const CompanyMapPage: React.FC = () => {
 
   // Sync basemap visibility
   useEffect(() => {
+    maptilerLayerRef.current?.setVisible(basemap === 'maptiler-streets');
     osmLayerRef.current?.setVisible(basemap === 'osm');
     cartoLightLayerRef.current?.setVisible(basemap === 'carto-light');
     cartoVoyagerLayerRef.current?.setVisible(basemap === 'carto-voyager');
@@ -537,6 +556,7 @@ export const CompanyMapPage: React.FC = () => {
             <Layers className="w-3.5 h-3.5 text-slate-400 mx-1.5" />
             {(
               [
+                { id: 'maptiler-streets', label: 'MapTiler' },
                 { id: 'carto-voyager', label: 'Voyager' },
                 { id: 'carto-light', label: 'Sáng' },
                 { id: 'osm', label: 'OSM' },
@@ -614,9 +634,17 @@ export const CompanyMapPage: React.FC = () => {
 
       {/* Main Split Area: Filter Sidebar + Map Canvas + Detail Drawer */}
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
+        {/* Mobile Sidebar Backdrop */}
+        {showSidebar && (
+          <div
+            className="fixed inset-0 z-20 bg-slate-900/35 backdrop-blur-[1px] lg:hidden"
+            onClick={() => setShowSidebar(false)}
+          />
+        )}
+
         {/* Left Filter & Company List Sidebar */}
         {showSidebar && (
-          <aside className="w-80 shrink-0 bg-white border-r border-[#DBEAFE] flex flex-col min-h-0 z-10">
+          <aside className="absolute inset-y-0 left-0 z-30 w-[85vw] max-w-80 lg:static lg:w-80 shrink-0 bg-white border-r border-[#DBEAFE] flex flex-col min-h-0 shadow-xl lg:shadow-none">
             {/* Filters */}
             <div className="p-3 border-b border-[#DBEAFE] space-y-2.5 bg-[#F8FAFC]/60">
               {/* Search */}

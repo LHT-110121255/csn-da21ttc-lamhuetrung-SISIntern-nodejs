@@ -86,9 +86,26 @@ export interface User {
   role: Role;
   isActive: boolean;
   createdAt?: string;
+  permissions?: string[];
   studentProfile?: StudentProfile | null;
   lecturerProfile?: LecturerProfile | null;
   company?: Company | null;
+}
+
+export interface Permission {
+  id: string;
+  module: string;
+  action: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  createdAt?: string;
+}
+
+export interface RbacMatrix {
+  roles: Role[];
+  permissions: Permission[];
+  assignments: Record<Role, string[]>;
 }
 
 export interface AuthTokens {

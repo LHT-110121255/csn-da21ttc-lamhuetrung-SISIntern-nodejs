@@ -6,6 +6,7 @@ interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  hasPermission: (code: string) => boolean;
   login: (email: string, password: string) => Promise<User>;
   demoLogin: (role: Role) => Promise<User>;
   logout: () => void;
@@ -72,12 +73,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  const hasPermission = useCallback(
+    (code: string) => {
+      if (!user) return false;
+      if (user.role === 'ADMIN') return true;
+      return Boolean(user.permissions?.includes(code));
+    },
+    [user]
+  );
+
   return (
     <AuthContext.Provider
       value={{
         user,
         isLoading,
         isAuthenticated: Boolean(user),
+        hasPermission,
         login,
         demoLogin,
         logout,

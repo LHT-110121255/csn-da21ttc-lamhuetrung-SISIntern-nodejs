@@ -1,7 +1,8 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? '/api' : 'http://localhost:4000/api');
 
 const ACCESS_TOKEN_KEY = 'sisintern_access_token';
 const REFRESH_TOKEN_KEY = 'sisintern_refresh_token';

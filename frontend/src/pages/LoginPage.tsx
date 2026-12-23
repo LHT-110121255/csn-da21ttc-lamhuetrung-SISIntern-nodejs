@@ -96,10 +96,18 @@ export function LoginPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row">
       {/* Left Brand Panel */}
-      <div className="lg:w-5/12 bg-[#1E3A8A] text-white p-8 lg:p-12 flex flex-col justify-between">
-        <div>
-          <div className="flex items-center gap-3 mb-10">
-            <div className="h-10 w-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-mono font-bold text-lg">
+      <div className="lg:w-5/12 bg-gradient-to-br from-[#1E3A8A] via-[#1E40AF] to-[#1D4ED8] text-white p-6 sm:p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-10"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.6) 1px, transparent 0)',
+            backgroundSize: '24px 24px',
+          }}
+        />
+        <div className="relative z-10">
+          <div className="flex items-center gap-3 mb-6 lg:mb-10">
+            <div className="h-10 w-10 rounded-xl bg-white/15 border border-white/25 backdrop-blur-sm flex items-center justify-center font-mono font-bold text-lg shadow-sm">
               SI
             </div>
             <div>
@@ -108,27 +116,27 @@ export function LoginPage() {
             </div>
           </div>
 
-          <h2 className="text-2xl lg:text-3xl font-bold leading-snug mb-4">
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold leading-snug mb-3 lg:mb-4">
             Hệ thống Quản lý Thực tập Sinh viên tích hợp Bản đồ GIS &amp; Phân tích Dữ liệu
           </h2>
-          <p className="text-sm text-blue-100/90 leading-relaxed mb-8">
+          <p className="text-sm text-blue-100/90 leading-relaxed mb-6 lg:mb-8 hidden sm:block">
             Kết nối sinh viên, giảng viên hướng dẫn, khoa chuyên môn và mạng lưới doanh nghiệp
             CNTT tại Trà Vinh, Cần Thơ và TP. Hồ Chí Minh trên một nền tảng thống nhất.
           </p>
 
-          <div className="space-y-3 text-sm text-blue-100">
-            <div className="flex items-center gap-2.5">
-              <MapPin className="h-4 w-4 text-[#F59E0B] shrink-0" />
+          <div className="hidden sm:grid grid-cols-1 gap-3 text-sm text-blue-50">
+            <div className="flex items-start gap-3 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm p-3">
+              <MapPin className="h-4 w-4 text-[#F59E0B] shrink-0 mt-0.5" />
               <span>Bản đồ OpenLayers GIS: lọc bán kính, cụm doanh nghiệp &amp; bản đồ nhiệt</span>
             </div>
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="h-4 w-4 text-[#F59E0B] shrink-0" />
+            <div className="flex items-start gap-3 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm p-3">
+              <Sparkles className="h-4 w-4 text-[#F59E0B] shrink-0 mt-0.5" />
               <span>Quy trình thực tập khép kín: Ứng tuyển → Duyệt → Báo cáo tuần → Đánh giá</span>
             </div>
           </div>
         </div>
 
-        <p className="text-xs text-blue-200/70 mt-10">
+        <p className="relative z-10 text-xs text-blue-200/70 mt-6 lg:mt-10 hidden lg:block">
           © {new Date().getFullYear()} SISIntern — Student Internship &amp; GIS Platform
         </p>
       </div>

@@ -1,0 +1,19 @@
+{
+  "name": "sisintern-monorepo",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SISIntern — Hệ thống Quản lý Thực tập Sinh viên tích hợp GIS (Monosource)",
+  "scripts": {
+    "install:all": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "dev": "concurrently -n BACKEND,FRONTEND -c blue,green \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "build": "npm --prefix frontend run build && npm --prefix backend run build",
+    "start": "cross-env NODE_ENV=production node backend/dist/server.js",
+    "prod": "npm run build && npm run start",
+    "db:push": "npm --prefix backend exec prisma db push",
+    "db:seed": "npm --prefix backend run prisma:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3"
+  }
+}

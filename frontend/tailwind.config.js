@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Fira Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"UTM Avo"', '"Fira Sans"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"Fira Code"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {

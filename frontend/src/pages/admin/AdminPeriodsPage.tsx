@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,10 +10,17 @@ import { Button } from '@/components/ui/Button';
 import { PeriodStatusBadge } from '@/components/ui/StatusBadge';
 import { Input, Label, Select } from '@/components/ui/FormControls';
 import { Modal } from '@/components/ui/Modal';
+import { ListToolbar } from '@/components/ui/ListToolbar';
+import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, LoadingState, PageHeader } from '@/components/ui/States';
 
 export function AdminPeriodsPage() {
   const qc = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -29,6 +36,20 @@ export function AdminPeriodsPage() {
       return res.data.data;
     },
   });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (periods ?? []).filter((p) => {
+      if (statusFilter && p.status !== statusFilter) return false;
+      if (q && !p.name.toLowerCase().includes(q) && !p.code.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [periods, search, statusFilter]);
+
+  const paginated = useMemo(
+    () => filtered.slice((page - 1) * limit, page * limit),
+    [filtered, page, limit]
+  );
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -74,10 +95,40 @@ export function AdminPeriodsPage() {
         }
       />
 
+      <ListToolbar
+        search={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
+        searchPlaceholder="Tìm theo mã đợt, tên đợt..."
+        hasActiveFilters={Boolean(search || statusFilter)}
+        onReset={() => {
+          setSearch('');
+          setStatusFilter('');
+          setPage(1);
+        }}
+      >
+        <Select
+          className="sm:w-44"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Tất cả trạng thái</option>
+          <option value="UPCOMING">Sắp mở</option>
+          <option value="OPEN">Đang mở đăng ký</option>
+          <option value="IN_PROGRESS">Đang diễn ra</option>
+          <option value="CLOSED">Đã đóng</option>
+        </Select>
+      </ListToolbar>
+
       {isLoading ? (
         <LoadingState />
-      ) : !periods?.length ? (
-        <EmptyState title="Chưa có đợt thực tập nào" />
+      ) : !filtered.length ? (
+        <EmptyState title="Không tìm thấy đợt thực tập nào" />
       ) : (
         <Card>
           <CardContent className="p-0 overflow-x-auto">
@@ -93,7 +144,7 @@ export function AdminPeriodsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {periods.map((p) => (
+                {paginated.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/80">
                     <td className="px-4 py-3 font-mono text-xs font-semibold text-[#1E40AF]">
                       {p.code}
@@ -118,6 +169,13 @@ export function AdminPeriodsPage() {
               </tbody>
             </table>
           </CardContent>
+          <Pagination
+            page={page}
+            limit={limit}
+            total={filtered.length}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+          />
         </Card>
       )}
 

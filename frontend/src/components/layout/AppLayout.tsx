@@ -12,7 +12,9 @@ import {
   LogOut,
   MapPin,
   Menu,
+  ShieldCheck,
   UserCircle2,
+  UserCog,
   Users,
   X,
 } from 'lucide-react';
@@ -102,6 +104,18 @@ const NAV_ITEMS: NavItem[] = [
     to: '/admin/companies',
     label: 'Doanh nghiệp Đối tác',
     icon: Building2,
+    roles: ['ADMIN'],
+  },
+  {
+    to: '/admin/users',
+    label: 'Quản lý Người dùng',
+    icon: UserCog,
+    roles: ['ADMIN'],
+  },
+  {
+    to: '/admin/rbac',
+    label: 'Phân quyền Động',
+    icon: ShieldCheck,
     roles: ['ADMIN'],
   },
   // Shared
@@ -217,30 +231,68 @@ export function AppLayout() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#DBEAFE] px-4 lg:px-6 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <header className="h-14 sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-[#DBEAFE] px-4 lg:px-6 flex items-center justify-between shadow-[0_1px_2px_rgba(30,64,175,0.04)]">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:bg-[#E9EEF6]"
+              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-[#E9EEF6] active:scale-95 transition-transform"
               onClick={() => setSidebarOpen(true)}
               aria-label="Mở menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-xs font-medium text-slate-500 hidden sm:inline">
+            <div className="flex items-center gap-2 lg:hidden">
+              <div className="h-7 w-7 rounded-md bg-[#1E40AF] text-white flex items-center justify-center font-mono font-bold text-xs">
+                SI
+              </div>
+              <span className="text-sm font-bold text-[#1E3A8A]">SISIntern</span>
+            </div>
+            <span className="text-xs font-medium text-slate-500 hidden lg:inline truncate">
               Khoa Kỹ thuật &amp; Công nghệ — Đại học Trà Vinh
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-[#E9EEF6] px-2.5 py-1 text-xs font-medium text-[#1E3A8A] font-mono">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="hidden sm:inline text-xs font-medium text-slate-600 truncate max-w-[160px]">
+              {user?.fullName}
+            </span>
+            <span className="inline-flex items-center rounded-full bg-[#E9EEF6] border border-[#DBEAFE] px-2.5 py-1 text-[11px] font-semibold text-[#1E3A8A] font-mono">
               {user?.role}
             </span>
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-4 lg:p-6 pb-20 lg:pb-6 max-w-[1440px] w-full mx-auto">
           <Outlet />
         </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Điều hướng nhanh"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#DBEAFE] px-2 py-1.5 shadow-[0_-2px_10px_rgba(15,23,42,0.06)]"
+        >
+          <div className="grid grid-cols-4 gap-1 max-w-md mx-auto">
+            {items.slice(0, 3).concat(items[items.length - 1]).map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-medium transition-colors',
+                      isActive
+                        ? 'text-[#1E40AF] bg-[#EFF6FF]'
+                        : 'text-slate-500 hover:text-[#1E3A8A]'
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate max-w-full">{item.label.split(' ')[0]}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     </div>
   );

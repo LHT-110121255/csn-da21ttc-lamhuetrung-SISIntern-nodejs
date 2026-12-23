@@ -18,6 +18,8 @@ import { LecturerReportsPage } from '@/pages/lecturer/LecturerReportsPage';
 import { AdminPeriodsPage } from '@/pages/admin/AdminPeriodsPage';
 import { AdminApplicationsPage } from '@/pages/admin/AdminApplicationsPage';
 import { AdminCompaniesPage } from '@/pages/admin/AdminCompaniesPage';
+import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
+import { AdminRbacPage } from '@/pages/admin/AdminRbacPage';
 import { CompanyMapPage } from '@/features/gis/CompanyMapPage';
 import { AnalyticsDashboard } from '@/features/analytics/AnalyticsDashboard';
 import type { Role } from '@/types';
@@ -159,6 +161,22 @@ function AppRoutes() {
           element={
             <RoleRoute roles={['ADMIN']}>
               <AdminCompaniesPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <RoleRoute roles={['ADMIN']}>
+              <AdminUsersPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/admin/rbac"
+          element={
+            <RoleRoute roles={['ADMIN']}>
+              <AdminRbacPage />
             </RoleRoute>
           }
         />

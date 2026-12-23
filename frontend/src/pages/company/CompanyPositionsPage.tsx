@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -11,10 +11,18 @@ import { Badge } from '@/components/ui/Badge';
 import { WorkModeBadge } from '@/components/ui/StatusBadge';
 import { Input, Label, Select, Textarea } from '@/components/ui/FormControls';
 import { Modal } from '@/components/ui/Modal';
+import { ListToolbar } from '@/components/ui/ListToolbar';
+import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, LoadingState, PageHeader } from '@/components/ui/States';
 
 export function CompanyPositionsPage() {
   const qc = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [workModeFilter, setWorkModeFilter] = useState('');
+  const [activeFilter, setActiveFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [periodId, setPeriodId] = useState('');
@@ -39,6 +47,28 @@ export function CompanyPositionsPage() {
       return res.data.data;
     },
   });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (positions ?? []).filter((pos) => {
+      if (workModeFilter && pos.workMode !== workModeFilter) return false;
+      if (activeFilter === 'true' && !pos.isActive) return false;
+      if (activeFilter === 'false' && pos.isActive) return false;
+      if (
+        q &&
+        !pos.title.toLowerCase().includes(q) &&
+        !pos.requiredSkills.some((s) => s.toLowerCase().includes(q))
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [positions, search, workModeFilter, activeFilter]);
+
+  const paginated = useMemo(
+    () => filtered.slice((page - 1) * limit, page * limit),
+    [filtered, page, limit]
+  );
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -85,10 +115,52 @@ export function CompanyPositionsPage() {
         }
       />
 
+      <ListToolbar
+        search={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
+        searchPlaceholder="Tìm theo tên vị trí, kỹ năng..."
+        hasActiveFilters={Boolean(search || workModeFilter || activeFilter)}
+        onReset={() => {
+          setSearch('');
+          setWorkModeFilter('');
+          setActiveFilter('');
+          setPage(1);
+        }}
+      >
+        <Select
+          className="sm:w-44"
+          value={workModeFilter}
+          onChange={(e) => {
+            setWorkModeFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Tất cả hình thức</option>
+          <option value="ONSITE">Tại văn phòng</option>
+          <option value="HYBRID">Hybrid</option>
+          <option value="REMOTE">Từ xa</option>
+        </Select>
+        <Select
+          className="sm:w-40"
+          value={activeFilter}
+          onChange={(e) => {
+            setActiveFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Tất cả trạng thái</option>
+          <option value="true">Đang mở</option>
+          <option value="false">Đã đóng</option>
+        </Select>
+      </ListToolbar>
+
       {isLoading ? (
         <LoadingState />
-      ) : !positions?.length ? (
-        <EmptyState title="Chưa có vị trí nào" />
+      ) : !filtered.length ? (
+        <EmptyState title="Không tìm thấy vị trí nào" />
       ) : (
         <Card>
           <CardContent className="p-0 overflow-x-auto">
@@ -104,7 +176,7 @@ export function CompanyPositionsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {positions.map((pos) => (
+                {paginated.map((pos) => (
                   <tr key={pos.id} className="hover:bg-slate-50/80">
                     <td className="px-4 py-3 font-medium text-[#1E3A8A]">{pos.title}</td>
                     <td className="px-4 py-3"><WorkModeBadge mode={pos.workMode} /></td>
@@ -127,6 +199,13 @@ export function CompanyPositionsPage() {
               </tbody>
             </table>
           </CardContent>
+          <Pagination
+            page={page}
+            limit={limit}
+            total={filtered.length}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+          />
         </Card>
       )}
 

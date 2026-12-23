@@ -1,12 +1,22 @@
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, CheckCircle2, Globe, MapPin } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { ApiResponse, Company } from '@/types';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { Select } from '@/components/ui/FormControls';
+import { ListToolbar } from '@/components/ui/ListToolbar';
+import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, LoadingState, PageHeader } from '@/components/ui/States';
 
 export function AdminCompaniesPage() {
+  const [search, setSearch] = useState('');
+  const [provinceFilter, setProvinceFilter] = useState('');
+  const [verifiedFilter, setVerifiedFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
   const { data: companies, isLoading } = useQuery({
     queryKey: ['companies'],
     queryFn: async () => {
@@ -15,6 +25,33 @@ export function AdminCompaniesPage() {
     },
   });
 
+  const provinces = useMemo(
+    () => Array.from(new Set((companies ?? []).map((c) => c.province))).sort(),
+    [companies]
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (companies ?? []).filter((c) => {
+      if (provinceFilter && c.province !== provinceFilter) return false;
+      if (verifiedFilter === 'true' && !c.isVerified) return false;
+      if (verifiedFilter === 'false' && c.isVerified) return false;
+      if (q) {
+        const hay = [c.name, c.companyCode, c.address, c.province]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [companies, search, provinceFilter, verifiedFilter]);
+
+  const paginated = useMemo(
+    () => filtered.slice((page - 1) * limit, page * limit),
+    [filtered, page, limit]
+  );
+
   return (
     <div>
       <PageHeader
@@ -22,10 +59,52 @@ export function AdminCompaniesPage() {
         description="Danh sách mạng lưới doanh nghiệp CNTT tiếp nhận sinh viên thực tập."
       />
 
+      <ListToolbar
+        search={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
+        searchPlaceholder="Tìm theo tên doanh nghiệp, mã, địa chỉ..."
+        hasActiveFilters={Boolean(search || provinceFilter || verifiedFilter)}
+        onReset={() => {
+          setSearch('');
+          setProvinceFilter('');
+          setVerifiedFilter('');
+          setPage(1);
+        }}
+      >
+        <Select
+          className="sm:w-44"
+          value={provinceFilter}
+          onChange={(e) => {
+            setProvinceFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Tất cả tỉnh / TP</option>
+          {provinces.map((p) => (
+            <option key={p} value={p}>{p}</option>
+          ))}
+        </Select>
+        <Select
+          className="sm:w-40"
+          value={verifiedFilter}
+          onChange={(e) => {
+            setVerifiedFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Tất cả xác thực</option>
+          <option value="true">Đã xác thực</option>
+          <option value="false">Chờ duyệt</option>
+        </Select>
+      </ListToolbar>
+
       {isLoading ? (
         <LoadingState />
-      ) : !companies?.length ? (
-        <EmptyState title="Chưa có doanh nghiệp nào" />
+      ) : !filtered.length ? (
+        <EmptyState title="Không tìm thấy doanh nghiệp nào" />
       ) : (
         <Card>
           <CardContent className="p-0 overflow-x-auto">
@@ -40,7 +119,7 @@ export function AdminCompaniesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {companies.map((c) => (
+                {paginated.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/80">
                     <td className="px-4 py-3">
                       <p className="font-medium text-[#1E3A8A] flex items-center gap-1.5">
@@ -86,6 +165,13 @@ export function AdminCompaniesPage() {
               </tbody>
             </table>
           </CardContent>
+          <Pagination
+            page={page}
+            limit={limit}
+            total={filtered.length}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+          />
         </Card>
       )}
     </div>

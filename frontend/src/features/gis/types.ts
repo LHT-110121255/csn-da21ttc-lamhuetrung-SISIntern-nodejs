@@ -33,7 +33,7 @@ export interface MapCompany {
   distanceKm?: number;
 }
 
-export type BasemapType = 'osm' | 'carto-light' | 'carto-voyager';
+export type BasemapType = 'maptiler-streets' | 'carto-voyager' | 'carto-light' | 'osm';
 
 export type RadiusOption = 0 | 5 | 20 | 50 | 150;
 
